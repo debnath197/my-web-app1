@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Personal Info Card App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- jsPDF for PDF Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    /* 🌳🌊 Tree + River + Green Background */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+
+      background:
+        linear-gradient(rgba(0, 100, 0, 0.5), rgba(0, 100, 0, 0.6)),
+        url("https://images.unsplash.com/photo-1502082553048-f009c37129b9");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #f9f9f9;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 800px;
+    }
+
+    h1 {
+      text-align: center;
+      text-shadow: 2px 2px 5px black;
+      font-size: 26px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: rgba(0, 0, 0, 0.7);
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.6);
+      margin-bottom: 18px;
+      color: #fff;
+      backdrop-filter: blur(4px);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input[type="text"],
+    textarea,
+    input[type="file"] {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .buttons {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-start;
+    }
+
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    #submitBtn { background: #28a745; color: white; }
+    #resetBtn  { background: #ff4444; color: white; }
+    #pdfBtn    { background: #ffc107; color: #000; }
+
+    #previewCard {
+      display: none;
+    }
+
+    .field-line {
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .photo-preview {
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .photo-preview img {
+      max-width: 180px;
+      max-height: 180px;
+      border-radius: 8px;
+      border: 2px solid #fff;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <h1>Personal Info Card</h1>
+
+    <!-- FORM CARD -->
+    <div class="card">
+      <h2>Fill Your Details</h2>
+      <form id="infoForm">
+        <div class="form-group">
+          <label for="myName">Your Name</label>
+          <input type="text" id="myName" required />
+        </div>
+
+        <div class="form-group">
+          <label for="fatherName">Father's Name</label>
+          <input type="text" id="fatherName" required />
+        </div>
+
+        <div class="form-group">
+          <label for="address">Address</label>
+          <textarea id="address" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="photo">Upload Photo</label>
+          <input type="file" id="photo" accept="image/*" />
+        </div>
+
+        <div class="buttons">
+          <button id="submitBtn" type="submit">Submit</button>
+          <button id="resetBtn" type="button">Reset</button>
+          <button id="pdfBtn" type="button">Download PDF</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- PREVIEW CARD -->
+    <div class="card" id="previewCard">
+      <h2>Preview</h2>
+      <div class="field-line" id="resultMyName"></div>
+      <div class="field-line" id="resultFatherName"></div>
+      <div class="field-line" id="resultAddress"></div>
+
+      <div class="photo-preview" id="photoPreviewContainer" style="display:none;">
+        <p>Photo:</p>
+        <img id="photoPreview" alt="Uploaded photo preview" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("infoForm");
+    const resetBtn = document.getElementById("resetBtn");
+    const pdfBtn = document.getElementById("pdfBtn");
+
+    const resultBox = document.getElementById("previewCard");
+    const resultMyName = document.getElementById("resultMyName");
+    const resultFatherName = document.getElementById("resultFatherName");
+    const resultAddress = document.getElementById("resultAddress");
+
+    const photoInput = document.getElementById("photo");
+    const photoPreview = document.getElementById("photoPreview");
+    const photoPreviewContainer = document.getElementById("photoPreviewContainer");
+
+    let photoDataUrl = null; // PDF ও preview এর জন্য ছবি এখানে রাখব
+
+    // ছবি বাছলে preview দেখানো + dataURL এ রাখা
+    photoInput.addEventListener("change", function () {
+      const file = this.files[0];
+      if (!file) {
+        photoDataUrl = null;
+        photoPreviewContainer.style.display = "none";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        photoDataUrl = e.target.result;
+        photoPreview.src = photoDataUrl;
+        photoPreviewContainer.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ফর্ম সাবমিট করলে নিচে Preview কার্ডে দেখাবে
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const myName = document.getElementById("myName").value.trim();
+      const fatherName = document.getElementById("fatherName").value.trim();
+      const address = document.getElementById("address").value.trim();
+
+      if (!myName || !fatherName || !address) {
+        alert("Please fill all required fields.");
+        return;
+      }
+
+      resultMyName.textContent = "Name: " + myName;
+      resultFatherName.textContent = "Father's Name: " + fatherName;
+      resultAddress.textContent = "Address: " + address;
+
+      resultBox.style.display = "block";
+    });
+
+    // Reset বাটন
+    resetBtn.addEventListener("click", () => {
+      form.reset();
+      resultBox.style.display = "none";
+      photoPreviewContainer.style.display = "none";
+      photoPreview.src = "";
+      photoDataUrl = null;
+    });
+
+    // PDF Download বাটন
+    pdfBtn.addEventListener("click", () => {
+      const myName = document.getElementById("myName").value.trim();
+      const fatherName = document.getElementById("fatherName").value.trim();
+      const address = document.getElementById("address").value.trim();
+
+      if (!myName || !fatherName || !address) {
+        alert("Please fill the form first, then download PDF.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      let y = 20;
+
+      doc.setFontSize(18);
+      doc.text("Personal Info Card", 105, y, { align: "center" });
+
+      y += 15;
+      doc.setFontSize(12);
+      doc.text("Name: " + myName, 20, y);
+      y += 8;
+      doc.text("Father's Name: " + fatherName, 20, y);
+      y += 8;
+
+      const splitAddress = doc.splitTextToSize("Address: " + address, 170);
+      doc.text(splitAddress, 20, y);
+      y += splitAddress.length * 8;
+
+      if (photoDataUrl) {
+        // ছবি নিচে ডানদিকে বসাই
+        try {
+          doc.addImage(photoDataUrl, "JPEG", 130, 40, 60, 60);
+        } catch (e) {
+          console.log("Image add error:", e);
+        }
+      }
+
+      doc.save("personal_info_card.pdf");
+    });
+  </script>
+</body>
+</html>
